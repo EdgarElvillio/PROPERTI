@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELLETENSCI - Official Property System</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        :root { 
+            --navy-deep: #050a14; 
+            --gold-champagne: #e0cc9b; 
+            --gold-dark: #b0955e; 
+        }
+
+        body { 
+            background-color: var(--navy-deep); 
+            background-image: radial-gradient(circle at center, #1a2536 0%, #050a14 100%);
+            color: #fff; 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; padding: 0; 
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- LOADING OVERLAY --- */
+        .loading-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--navy-deep); z-index: 9999; 
+            display: flex; justify-content: center; align-items: center;
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+        .loading-overlay.loaded { opacity: 0; visibility: hidden; }
+        .loader-box { text-align: center; padding: 20px; }
+        .loader-logos { display: flex; align-items: center; gap: 20px; justify-content: center; }
+        .l-logo { width: 60px; height: 60px; border-radius: 50%; border: 2px solid var(--gold-champagne); object-fit: cover; }
+        .l-title { font-family: 'Cinzel', serif; color: #fff; font-size: 2rem; margin: 0; letter-spacing: 2px; }
+        .l-status { color: var(--gold-champagne); font-style: italic; margin-top: 15px; font-size: 0.9rem; }
+        .l-bar { width: 250px; max-width: 80%; height: 3px; background: rgba(255,255,255,0.1); margin: 15px auto; border-radius: 5px; overflow: hidden; }
+        .l-progress { width: 0%; height: 100%; background: var(--gold-champagne); animation: fill 2s forwards; }
+        @keyframes fill { to { width: 100%; } }
+
+        /* --- MAIN LAYOUT --- */
+        .main-wrapper { 
+            width: 100%; 
+            max-width: 1100px; 
+            margin: 0 auto; 
+            padding: 20px 15px; 
+            box-sizing: border-box;
+        }
+
+        .glass-card { 
+            background: rgba(13, 20, 36, 0.9); 
+            backdrop-filter: blur(20px); 
+            border: 1px solid rgba(224, 204, 155, 0.2); 
+            border-radius: 20px; 
+            padding: 30px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .header-simetris { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 30px; 
+            border-bottom: 1px solid rgba(255,255,255,0.05); 
+            padding-bottom: 20px; 
+            gap: 15px;
+        }
+
+        .logo-ring { 
+            width: 80px; height: 80px; border-radius: 50%; padding: 3px; 
+            background: linear-gradient(135deg, var(--gold-dark), var(--gold-champagne)); 
+            flex-shrink: 0;
+        }
+        .logo-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid #000; }
+
+        .titles-area { text-align: center; flex-grow: 1; }
+        .class-name { 
+            font-family: 'Cinzel', serif; font-size: 2.5rem; 
+            background: linear-gradient(to bottom, #fff, var(--gold-champagne)); 
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+            margin: 0;
+        }
+        .app-subtitle { font-size: 0.9rem; color: #8b949e; font-style: italic; margin-top: 5px; }
+
+        /* INPUT PANEL */
+        .action-panel { background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+        .input-row { display: flex; gap: 10px; }
+        input, select { 
+            background: #08101a; border: 1px solid rgba(224, 204, 155, 0.3); 
+            color: #fff; padding: 12px; border-radius: 8px; outline: none; font-size: 0.9rem;
+        }
+        #propName { flex: 2; }
+        #propNote { flex: 1; }
+        .btn-add { 
+            background: linear-gradient(135deg, var(--gold-dark), var(--gold-champagne)); 
+            color: #000; border: none; padding: 0 25px; border-radius: 8px; 
+            font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+        .btn-add:hover { transform: translateY(-2px); filter: brightness(1.2); }
+
+        /* TABLE STYLING */
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; min-width: 650px; }
+        th { text-align: left; padding: 15px; color: var(--gold-champagne); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
+        tbody tr { background: rgba(255,255,255,0.02); transition: 0.3s; }
+        tbody tr:hover { background: rgba(224, 204, 155, 0.05); }
+        td { padding: 12px 15px; font-size: 0.9rem; }
+        td:first-child { font-weight: bold; color: var(--gold-champagne); }
+
+        /* WOW COLOR EFFECT */
+        .row-ready { background: rgba(46, 213, 115, 0.08) !important; border-left: 3px solid #2ed573; }
+        .row-ready td:nth-child(2) { color: #2ed573 !important; }
+
+        .btn-del { background: transparent; color: #f85149; border: 1px solid rgba(248, 81, 73, 0.3); padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+        .btn-del:hover { background: #f85149; color: #fff; }
+
+        /* --- RESPONSIVE BREAKPOINTS --- */
+        @media (max-width: 768px) {
+            .header-simetris { flex-direction: column; text-align: center; }
+            .logo-ring { width: 65px; height: 65px; }
+            .class-name { font-size: 1.8rem; }
+            .input-row { flex-direction: column; }
+            input, select, .btn-add { width: 100%; height: 45px; box-sizing: border-box; }
+            .glass-card { padding: 20px 15px; }
+            .loader-logos { flex-direction: column; gap: 10px; }
+        }
+
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 999; }
+        .toast { background: #111; color: var(--gold-champagne); padding: 10px 20px; border-radius: 8px; border-left: 4px solid var(--gold-champagne); margin-top: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body>
+
+    <div id="loadingScreen" class="loading-overlay">
+        <div class="loader-box">
+            <div class="loader-logos">
+                <img src="https://github.com/EdgarElvillio/foto/blob/main/images.jpg?raw=true" class="l-logo" alt="Logo">
+                <h1 class="l-title">ELLETENSCI</h1>
+                <img src="https://github.com/EdgarElvillio/foto/blob/main/Screenshot%202026-03-29%20125547.png?raw=true" class="l-logo" alt="Shield">
+            </div>
+            <p class="l-status">Tim Properti Sherpaa...</p>
+            <div class="l-bar"><div class="l-progress"></div></div>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+        <div class="glass-card">
+            <div class="header-simetris">
+                <div class="logo-ring"><img src="https://github.com/EdgarElvillio/foto/blob/main/images.jpg?raw=true" alt="L"></div>
+                <div class="titles-area">
+                    <h1 class="class-name">ELLETENSCI</h1>
+                    <p class="app-subtitle">DRAMA ELLETENSCI NYI RORO KIDUL</p>
+                </div>
+                <div class="logo-ring"><img src="https://github.com/EdgarElvillio/foto/blob/main/Screenshot%202026-03-29%20125547.png?raw=true" alt="R"></div>
+            </div>
+
+            <div class="action-panel">
+                <div class="input-row">
+                    <input type="text" id="propName" placeholder="Nama Properti Baru...">
+                    <select id="propStatus">
+                        <option value="✅">Siap (✅)</option>
+                        <option value="❎">Belum (❎)</option>
+                    </select>
+                    <input type="text" id="propNote" placeholder="Keterangan (Opsional)">
+                    <button onclick="addProperty()" class="btn-add">Tambah</button>
+                </div>
+            </div>
+
+            <div class="table-section">
+                <div class="table-responsive">
+                    <table id="propertyTable">
+                        <thead>
+                            <tr>
+                                <th width="50px">No</th>
+                                <th>Nama Properti</th>
+                                <th width="80px" style="text-align:center">Status</th>
+                                <th>Keterangan</th>
+                                <th width="80px" style="text-align:center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div id="toastContainer" class="toast-container"></div>
+    </div>
+
+    <script>
+        // DATA BARANG LENGKAP
+        const DEFAULT_DATA = [
+            { name: "Kain Biru (1)", status: "❎", note: "" },
+            { name: "Panah dan Anak Panah (1)", status: "✅", note: "Finishing" },
+            { name: "Tombak (5) + Trisula (1)", status: "❎", note: "" },
+            { name: "Koin Emas Coklat (1 Pack)", status: "✅", note: "" },
+            { name: "Kain Merah Kecil (1)", status: "✅", note: "" },
+            { name: "Barang-barang tidak dipakai kecil", status: "❎", note: "" },
+            { name: "Bayi Boneka + Kain Gendongan (1)", status: "✅", note: "Kain ready" },
+            { name: "Keranjang untuk Bayi (1)", status: "❎", note: "" },
+            { name: "Kertas-kertas jaman dulu (5)", status: "❎", note: "" },
+            { name: "Pena jaman dulu (Kiandra punya)", status: "✅", note: "" },
+            { name: "Cermin (1)", status: "❎", note: "" },
+            { name: "Sisir (1)", status: "❎", note: "" },
+            { name: "Gapura", status: "✅", note: "" },
+            { name: "Banner", status: "✅", note: "" },
+            { name: "Pohon", status: "❎", note: "" }
+        ];
+
+        let properties = JSON.parse(localStorage.getItem('elletensci_final_prod')) || DEFAULT_DATA;
+
+        // LOADING LOGIC
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loadingScreen').classList.add('loaded');
+            }, 2200);
+        });
+
+        function renderUI() {
+            const tableBody = document.getElementById('tableBody');
+            if (!tableBody) return;
+            tableBody.innerHTML = '';
+
+            properties.forEach((item, index) => {
+                const isReady = item.status === "✅";
+                const rowClass = isReady ? 'row-ready' : '';
+
+                tableBody.innerHTML += `
+                    <tr class="${rowClass}">
+                        <td>${index + 1}</td>
+                        <td style="font-weight:500;">${item.name}</td>
+                        <td style="text-align:center; font-size: 1.1rem;">${item.status}</td>
+                        <td style="color:#8b949e; font-style:italic;">${item.note || "-"}</td>
+                        <td style="text-align:center">
+                            <button class="btn-del" onclick="deleteItem(${index})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            });
+            localStorage.setItem('elletensci_final_prod', JSON.stringify(properties));
+        }
+
+        function addProperty() {
+            const nameInput = document.getElementById('propName');
+            const statusInput = document.getElementById('propStatus');
+            const noteInput = document.getElementById('propNote');
+
+            if (!nameInput.value.trim()) { 
+                showToast("Isi nama barang Paduka!"); 
+                return; 
+            }
+            
+            properties.push({ 
+                name: nameInput.value.trim(), 
+                status: statusInput.value, 
+                note: noteInput.value.trim() 
+            });
+            
+            renderUI();
+            nameInput.value = ''; 
+            noteInput.value = '';
+            showToast("Barang ditambahkan!");
+        }
+
+        function deleteItem(i) {
+            if (confirm(`Hapus "${properties[i].name}"?`)) { 
+                properties.splice(i, 1); 
+                renderUI(); 
+                showToast("Barang dihapus!"); 
+            }
+        }
+
+        function showToast(m) {
+            const c = document.getElementById('toastContainer');
+            const t = document.createElement('div'); t.className = 'toast'; t.innerText = m;
+            c.appendChild(t); 
+            setTimeout(() => t.remove(), 3000);
+        }
+
+        renderUI();
+    </script>
+</body>
+</html>
